@@ -4,7 +4,7 @@
     "cn": "作弊拓展",
     "en": "Cheat Expansion"
   },
-  "version": "1.20.4",
+  "version": "1.20.5",
   "styleFileList": [
     "css/CE_CSS.css",
     "css/CE_EnemyStateCss.css",
@@ -58,6 +58,7 @@
     "scripts/CE_forestMapGui.js",
     "scripts/CE_seaMapGui.js",
     "scripts/CE_catacombsMapGui.js",
+    "scripts/CE_mazeMapGui.js",
     "scripts/CE_sewersMapGui.js",
     "scripts/CE_farmRoadMapGui.js",
     "scripts/CE_hopelessCycle.js",

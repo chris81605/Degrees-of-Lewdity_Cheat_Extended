@@ -127,8 +127,8 @@
         const title=document.createElement("strong"); title.textContent="地下墓穴探索導覽圖";
         const count=document.createElement("span"); count.textContent=found.size+" / "+ROOMS.length;
         header.append(title,count);
-        const scroll=document.createElement("div");
-        scroll.style.cssText="overflow:auto;max-height:400px;border:1px solid #365164;border-radius:6px;background:#101f2b";
+        const scroll=document.createElement("div");scroll.className="ce-catacombs-map-scroll";
+        scroll.style.cssText="overflow:auto;max-height:240px;border:1px solid #365164;border-radius:6px;background:#101f2b";
         const svg=svgEl("svg",{viewBox:"0 0 560 1050",width:560,height:1050,style:"display:block"});
         const shownEdges=[];
         for (const [edgeIndex,[a,b]] of EDGES.entries()) {
@@ -143,6 +143,12 @@
         const foot=document.createElement("div");
         foot.style.cssText="font-size:12px;opacity:.8;margin-top:9px";
         foot.textContent="● 目前位置　？？？ 未探索　虛線：未知或特殊通道";
+        // 展開後保留地圖比例，將目前房間移至可視範圍中央。
+        setup.CE_mapExpand(ID,header,scroll,()=>{
+            const r=ROOMS[index];
+            scroll.scrollLeft=Math.max(0,r[2]-scroll.clientWidth/2);
+            scroll.scrollTop=Math.max(0,r[3]-scroll.clientHeight/2);
+        });
         root.append(header,scroll,foot);
         view.own(root);
         target.prepend(root);

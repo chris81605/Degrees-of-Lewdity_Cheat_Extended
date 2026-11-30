@@ -1828,6 +1828,15 @@ Macro.add('cheat_extended', {
         },
         {
             type: "checkbox",
+            key: "CE_MazeMapGUI",
+            group: "explorationMaps",
+            default: false,
+            desc: "在蛇之迷宮顯示逐步揭露的探索地圖。",
+            label: "顯示蛇之迷宮探索地圖",
+            tooltip: "已到達路口顯示左右出口，未知房間不展開後續路線；探索紀錄跟隨存檔。"
+        },
+        {
+            type: "checkbox",
             key: "CE_CatacombsMapGUI",
             group: "explorationMaps",
             default: false,

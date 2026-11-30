@@ -519,8 +519,9 @@
 			}
 
 			#${ID} .sewers-map-scroll {
-				overflow-x: auto;
-				overflow-y: hidden;
+				overflow: auto;
+				max-height: 240px;
+				overscroll-behavior: contain;
 			}
 
 			#${ID} .sewers-map-area {
@@ -898,6 +899,13 @@
 		note.textContent =
 			"高亮節點代表目前的所在區域；？？？表示未探索區域；箭頭表示單向通道，虛線節點表示可以離開下水道的地點。";
 
+		// 展開只調整視窗，保留現有局部導航和連線布局。
+		setup.CE_mapExpand(ID, title, scroll, () => {
+			const bounds = currentNode.getBoundingClientRect();
+			const viewport = scroll.getBoundingClientRect();
+			scroll.scrollLeft += bounds.left + bounds.width / 2 - viewport.left - viewport.width / 2;
+			scroll.scrollTop += bounds.top + bounds.height / 2 - viewport.top - viewport.height / 2;
+		});
 		gui.append(title, scroll, note);
 		view.own(gui);
 		target.prepend(gui);
