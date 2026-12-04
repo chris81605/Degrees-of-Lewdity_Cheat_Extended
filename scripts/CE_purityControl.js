@@ -95,3 +95,52 @@ statChange.purity = function(amount) {
     console.log(`[Cheat Extended] ✨ statChange.purity Hook 執行, 傳入參數: ${amount}`);
     CE_purityHandler(amount);
 };
+
+// ===== 滿純潔神魔轉化 =====
+// 保留原有神魔轉化，直到天使轉化點數達到最終門檻。
+registerCE_genericTimeEvent("onDay", "CE_純潔永駐神魔轉化", () => {
+    if (!V.CE_purityControl) return;
+    if (!V.settings?.transformDivineEnabled) return;
+    if (V.purity < 1000) return;
+    if (!(V.angelbuild >= 50)) return;
+    if (!(V.fallenangel >= 2 || V.demon >= 1)) return;
+
+    // 記錄轉化前的狀態，交由原版 Widget 完成轉化。
+    const wasDemon = V.demon >= 1;
+    const restoreVirginity = V.player.virginity.vaginal !== true;
+    Wikifier.wikifyEval("<<angelTransform>>");
+    if (V.angel !== 6) return;
+
+    // 僅恢復指定狀態，保留歷史紀錄。
+    V.player.virginity.vaginal = true;
+    let message = wasDemon
+        ? "你體內的惡魔之力逐漸被純潔所淨化，神聖的光環與羽翼顯現，你成為了天使。"
+        : "你感受到一股神聖的力量流遍全身，墮天的痕跡逐漸消散，你再次成為了天使。";
+    if (restoreVirginity) {
+        message += "在神聖力量的洗禮下，你失去的童貞也得以恢復。";
+    }
+
+    // 等待當前畫面更新，顯示一次性提示。
+    const text = maplebirch.tool.text;
+    const key = "CE:purityTransformMessage";
+    text.add(key, tools => {
+        tools.text(message, "green");
+    });
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            try {
+                const passage = document.querySelector("#passages .passage:last-child");
+                const target = passage?.querySelector("#passage-content") || passage;
+                if (!target) return;
+                const container = document.createElement("div");
+                container.style.display = "block";
+                container.style.marginBottom = "0.5em";
+                container.append(text.renderFragment(key));
+                target.prepend(container);
+            } finally {
+                text.delete(key);
+            }
+        });
+    });
+    console.log("[Cheat Extended][PurityControl] 神魔轉化為天使");
+});

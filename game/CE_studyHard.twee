@@ -127,8 +127,8 @@
 
 <<widget "CE_studyResults_DP">>
 <div class="progress-stars">
-    <img class="icon" @src="'img/ui/' + (_args[0] > 0 ? 'bronze_star' : 'empty_star') + '.png'" />
-    <img class="icon" @src="'img/ui/' + (_args[0] > 1 ? 'silver_star' : 'empty_star') + '.png'" />
-    <img class="icon" @src="'img/ui/' + (_args[0] > 2 ? 'gold_star' : 'empty_star') + '.png'" />
+    <img class="icon" @src="'img/ui/' + (_args[0] > 0 ? 'star-bronze' : 'star-empty') + '.png'" />
+    <img class="icon" @src="'img/ui/' + (_args[0] > 1 ? 'star-silver' : 'star-empty') + '.png'" />
+    <img class="icon" @src="'img/ui/' + (_args[0] > 2 ? 'star-gold' : 'star-empty') + '.png'" />
 </div>
 <</widget>>
