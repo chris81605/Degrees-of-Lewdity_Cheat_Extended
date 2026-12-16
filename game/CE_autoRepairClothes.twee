@@ -9,6 +9,9 @@
 <<if $CE_autoRepairClothesRatio is undefined>>
     <<set $CE_autoRepairClothesRatio to 0.5>>
 <</if>>
+<<if $CE_autoRepairClothesWardrobe is undefined>>
+    <<set $CE_autoRepairClothesWardrobe to false>>
+<</if>>
 
 <div class="dol-settings dol-shadow">
 
@@ -21,7 +24,8 @@
     <div class="dol-desc">
         Pc縫衣中~<br>
         啟用後每日恢復設定比例的服裝耐久度<br>
-        恢復數值依各部位當前服裝的最大值計算
+        恢復數值依各部位當前服裝的最大值計算<br>
+        睡覺脫下暫存的「先前的衣服」也會一併恢復
     </div>
 
     <div class="dol-body">
@@ -63,6 +67,26 @@
             <label>恢復比例：</label><br>
             <!-- 數值範圍 0 ~ 1，步進 0.05 -->
             <<numberslider "$CE_autoRepairClothesRatio" $CE_autoRepairClothesRatio 0 1 0.05>>
+        </div>
+
+        <hr>
+
+        <!-- 衣櫃整體修復開關 -->
+        <div class="dol-section-block">
+            <div class="small-description">
+                衣櫃整體修復
+            </div>
+            <label>
+                <<checkbox "$CE_autoRepairClothesWardrobe" false true autocheck>>對衣櫃中的所有服裝生效
+            </label>
+            <mouse class="tooltip linkBlue">(?)
+                <span>
+                    開啟後，每日恢復除了當前穿著的服裝外，<br>
+                    衣櫃中存放的所有服裝也會一併恢復耐久。<br>
+                    睡覺時若會脫下白天衣服（脫光／穿睡衣），建議開啟。<br>
+                    （睡覺脫下的「先前的衣服」不受此開關影響，一律會恢復）
+                </span>
+            </mouse>
         </div>
 
         <hr>
