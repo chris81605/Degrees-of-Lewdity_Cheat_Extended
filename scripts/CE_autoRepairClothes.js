@@ -9,31 +9,31 @@ Macro.add('CE_autoRepairClothes', {
         // 取得可選部位參數，如果提供就只操作該部位
         const targetSlot = this.args[1] || null;
 
+        // 可選範圍參數：worn（預設，當前穿著）／wardrobe（衣櫃中的所有服裝）／store（暫存的衣服，例如睡覺前脫下的「先前的衣服」）
+        const scope = this.args[2] || 'worn';
+
         // 確認玩家的穿戴資料和原始服裝資料存在
         if (!V.worn || !setup.clothes) {
             return this.error('V.worn 或 setup.clothes 未定義！');
         }
 
-        // 遍歷所有部位（slot），例如 face、upper、lower 等
-        Object.keys(V.worn).forEach(slot => {
-            // 如果傳入 targetSlot，只處理該部位
-            if (targetSlot && slot !== targetSlot) return;
+        // 單件服裝的耐久恢復
+        const repairItem = (slot, wornItem) => {
+            if (!wornItem) return;
 
-            const wornItem = V.worn[slot];          // 玩家當前穿的服裝
             const slotClothesList = setup.clothes[slot]; // 該部位所有原始服裝列表
+            if (!slotClothesList) return;
 
-            // 如果該部位沒有穿戴物或列表不存在，跳過
-            if (!wornItem || !slotClothesList) return;
-
-            // 在原始服裝列表中找到玩家當前穿的服裝
+            // 在原始服裝列表中找到對應服裝
             const proto = slotClothesList.find(c => c.variable === wornItem.variable);
-            
+
             // 如果找不到對應原始服裝，或者該原始服裝沒有定義耐久，跳過
             if (!proto || proto.integrity == null) return;
 
             // 讀取當前耐久與最大耐久
             const currentIntegrity = wornItem.integrity;
             const maxIntegrity = proto.integrity;
+            if (currentIntegrity == null) return;
 
             // 計算本次增加的耐久值（向上取整）
             const increase = Math.ceil(maxIntegrity * ratio);
@@ -49,8 +49,53 @@ Macro.add('CE_autoRepairClothes', {
                 console.log(`[cheat Extended] ${name} (${slot})的耐久度： ${currentIntegrity} -> ${newIntegrity}`);
             }
 
-            // 更新玩家穿戴物的耐久值
+            // 更新服裝的耐久值
             wornItem.integrity = newIntegrity;
+        };
+
+        if (scope === 'wardrobe') {
+            // 遍歷衣櫃：V.wardrobe 為主衣櫃，V.wardrobes 內是各地點的衣櫃／更衣室
+            // 每個部位的服裝是一個陣列，另有 space、name 等非陣列欄位需跳過
+            const containers = [];
+            if (V.wardrobe) containers.push(V.wardrobe);
+            if (V.wardrobes) {
+                Object.keys(V.wardrobes).forEach(k => {
+                    const c = V.wardrobes[k];
+                    if (c && typeof c === 'object' && !Array.isArray(c)) containers.push(c);
+                });
+            }
+
+            containers.forEach(container => {
+                Object.keys(container).forEach(slot => {
+                    if (targetSlot && slot !== targetSlot) return;
+                    const list = container[slot];
+                    if (!Array.isArray(list)) return;
+                    list.forEach(item => repairItem(slot, item));
+                });
+            });
+            return;
+        }
+
+        if (scope === 'store') {
+            // 暫存的衣服（V.store）：睡覺前脫下放在床邊的「先前的衣服」（location 為 "bed" 等），
+            // 以及其他被暫存收起的衣物
+            if (!V.store) return;
+            Object.keys(V.store).forEach(slot => {
+                if (targetSlot && slot !== targetSlot) return;
+                const list = V.store[slot];
+                if (!Array.isArray(list)) return;
+                list.forEach(item => repairItem(slot, item));
+            });
+            return;
+        }
+
+        // 預設：只處理當前穿著的服裝
+        // 遍歷所有部位（slot），例如 face、upper、lower 等
+        Object.keys(V.worn).forEach(slot => {
+            // 如果傳入 targetSlot，只處理該部位
+            if (targetSlot && slot !== targetSlot) return;
+
+            repairItem(slot, V.worn[slot]);
         });
     }
 });
@@ -59,6 +104,7 @@ registerCE_genericTimeEvent('onDay', 'CE_每日恢復服裝耐久事件', () => 
     // 初始化控制變量，避免 undefined
     if (V.CE_autoRepairClothesEnabled === undefined) V.CE_autoRepairClothesEnabled = false;
     if (V.CE_autoRepairClothesRatio === undefined) V.CE_autoRepairClothesRatio = 0.5;
+    if (V.CE_autoRepairClothesWardrobe === undefined) V.CE_autoRepairClothesWardrobe = false;
 
     // 只有當開關開啟時才執行恢復
     if (!V.CE_autoRepairClothesEnabled) {
@@ -78,6 +124,53 @@ registerCE_genericTimeEvent('onDay', 'CE_每日恢復服裝耐久事件', () => 
             );  
         } 
     });    
+
+    // 「先前的衣服」：睡覺前脫下、暫存在 V.store 中的衣物（location 為 "bed" 等）
+    // 只要主開關（CE_autoRepairClothesEnabled）開啟就會恢復，與「衣櫃整體修復」開關無關
+    if (V.store) {
+        Object.keys(V.store).forEach(slot => {
+            if (!Array.isArray(V.store[slot])) return;
+            if (V.store[slot].length === 0) return;
+
+            const isLocked = V.CE_autoRepairClothesLockSlots?.[slot];
+            if (!isLocked) {
+                Wikifier.wikifyEval(
+                    `<<CE_autoRepairClothes ${V.CE_autoRepairClothesRatio} ${slot} store>>`
+                );
+            }
+        });
+    }
+
+    // 可選：對整個衣櫃生效（未穿著的服裝也恢復）
+    // 睡覺時若選擇脫光/穿睡衣，白天的衣服不在 V.worn 而在衣櫃中，
+    // 開啟此開關後衣櫃（含各地點的衣櫃／更衣室）中的服裝也會一起恢復。
+    if (V.CE_autoRepairClothesWardrobe) {
+        // 收集所有衣櫃容器中實際有服裝陣列的部位
+        const containers = [];
+        if (V.wardrobe) containers.push(V.wardrobe);
+        if (V.wardrobes) {
+            Object.keys(V.wardrobes).forEach(k => {
+                const c = V.wardrobes[k];
+                if (c && typeof c === 'object' && !Array.isArray(c)) containers.push(c);
+            });
+        }
+        const wardrobeSlots = {};
+        containers.forEach(container => {
+            Object.keys(container).forEach(slot => {
+                if (Array.isArray(container[slot])) wardrobeSlots[slot] = true;
+            });
+        });
+
+        Object.keys(wardrobeSlots).forEach(slot => {
+            // 部位鎖定對衣櫃同樣生效（鎖定的部位不恢復）
+            const isLocked = V.CE_autoRepairClothesLockSlots?.[slot];
+            if (!isLocked) {
+                Wikifier.wikifyEval(
+                    `<<CE_autoRepairClothes ${V.CE_autoRepairClothesRatio} ${slot} wardrobe>>`
+                );
+            }
+        });
+    }
                          
 });
 
@@ -132,4 +225,3 @@ $(document).on(':passagedisplay', () => {
         }
     });
 });
-
